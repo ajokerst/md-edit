@@ -164,7 +164,7 @@ Under **File > Options**:
 - Word export through python-docx can continue numbering from one list into the next.
 - There is one recovery slot for unsaved new documents, so a second new document overwrites it. It is offered only when you start without a file.
 - The included editor contains an old release of the DOMPurify sanitiser (2.3.3). Be careful with documents from people you do not trust.
-- The changes in this version were tested on Linux: the built-in checks and the page in a Chromium browser through `--serve`. The Windows window, file dialogs and printing were not re-tested.
+- The built-in checks and the window were tested on Windows. File dialogs, printing and Word export through the menus were not re-tested in this version.
 
 ## Troubleshooting
 
