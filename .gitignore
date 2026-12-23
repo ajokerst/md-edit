@@ -1,0 +1,31 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+build/
+dist/
+*.spec
+!vendor/build/
+
+# Vendor rebuild
+node_modules/
+vendor/build/node_modules/
+
+# Downloaded at run time, not shipped
+mermaid.min.js
+
+# Files the app or its exports create
+*.bak
+*.mdedit.tmp
+*_images/
+*.docx
+*.html
+*.pdf
+
+# Logs, secrets, editor and OS files
+*.log
+*.tmp
+.env
+.DS_Store
+Thumbs.db
