@@ -2682,6 +2682,11 @@ def _first(res):
     return res if isinstance(res, str) else res[0]
 
 
+def same_path(a, b) -> bool:
+    """True when both name the same file, also with a short (RUNNER~1) or differently cased Windows name."""
+    return os.path.normcase(Path(a).resolve()) == os.path.normcase(Path(b).resolve())
+
+
 class Api:
     def __init__(self, initial_path: str | None = None):
         # Plain data only (see the _WINDOW note at the top).
@@ -2793,7 +2798,7 @@ class Api:
     def save(self, text, for_path=None, force=False):
         if not self.path:
             return {"ok": False, "error": "This document has not been saved yet"}
-        if for_path and str(Path(for_path)) != str(Path(self.path)):
+        if for_path and not same_path(for_path, self.path):
             return {"ok": False, "error": "Ignored a save for a document that is no longer open"}
         if self.lossy_path and os.path.normcase(self.path) == os.path.normcase(self.lossy_path):
             return {"ok": False, "error": "This file is not UTF-8. Saving over it would destroy "
@@ -3041,7 +3046,8 @@ def selftest() -> int:
             (td / "pic.png").write_bytes(base64.b64decode(PNG_1PX))
             r = api.open_path(str(doc))
             check("open_path ok", r.get("ok") and r["text"] == SAMPLE)
-            r = api.save(SAMPLE + "\nAppended.\n", str(doc))
+            opened = r["path"]
+            r = api.save(SAMPLE + "\nAppended.\n", str(doc))   # may be a short Windows name for the same file
             check("save ok", r.get("ok"), str(r.get("error", "")))
             time.sleep(0.05)
             doc.write_text("changed elsewhere", encoding="utf-8")
@@ -3050,7 +3056,7 @@ def selftest() -> int:
             check("external change detected", r.get("conflict") is True)
             r = api.save("mine", str(doc), True)
             check("forced save ok", r.get("ok") and doc.read_text() == "mine")
-            api.write_recovery("unsaved edit", str(doc))
+            api.write_recovery("unsaved edit", opened)
             r = api.open_path(str(doc))
             check("recovery offered on open", r.get("recovery", {}).get("text") == "unsaved edit")
             doc.write_text(SAMPLE, encoding="utf-8")
