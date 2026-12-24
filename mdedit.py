@@ -291,8 +291,10 @@ def unique_path(p: Path) -> Path:
 
 
 def md_url_path(rel: str) -> str:
-    """Spaces break a bare Markdown link destination; encode only what must be."""
-    return rel.replace(" ", "%20").replace("(", "%28").replace(")", "%29")
+    """Encode only what breaks a bare Markdown link destination or is cut off as a fragment."""
+    for ch, code in (("%", "%25"), ("#", "%23"), (" ", "%20"), ("(", "%28"), (")", "%29")):
+        rel = rel.replace(ch, code)
+    return rel
 
 
 # --------------------------------------------------------------------------
@@ -307,7 +309,7 @@ MERMAID_FENCE_RE = re.compile(
     r"(?P<body>.*?)(?:^[ \t]{0,3}(?P=fence)[ \t]*$|(?(mm)\Z|(?!)))",
     re.MULTILINE | re.DOTALL | re.IGNORECASE,
 )
-FRONT_MATTER_RE = re.compile(r"\A---[ \t]*\n.*?\n---[ \t]*\n", re.DOTALL)
+FRONT_MATTER_RE = re.compile(r"\A---[ \t]*\n(?:.*?\n)??---[ \t]*\n", re.DOTALL)
 IMG_TAG_RE = re.compile(r"<img\b([^>]*?)>", re.IGNORECASE)
 ATTR_RE = re.compile(r'([\w:-]+)\s*=\s*"([^"]*)"')
 MAX_EMBED_BYTES = 15 * 1024 * 1024
@@ -2826,7 +2828,7 @@ class Api:
             return {"ok": False, "error": f"Save dialog failed: {e}"}
         if not target:
             return {"cancelled": True}
-        old = self.path
+        old, old_mtime = self.path, self.mtime_ns
         self.path = str(Path(target).resolve())
         if not Path(self.path).exists():
             self.mtime_ns = None
@@ -2836,7 +2838,8 @@ class Api:
         if res.get("ok"):
             clear_recovery(old)
         else:
-            self.path = old
+            # Still on the old document, so keep watching it for outside changes.
+            self.path, self.mtime_ns = old, old_mtime
         return res
 
     # -- recovery ----------------------------------------------------
@@ -3079,7 +3082,27 @@ def selftest() -> int:
             check("diagram picture goes to the real fence",
                   "```mermaid\nA" in swapped and "```mermaid\nB" not in swapped)
 
+            kept = td / "kept.md"
+            kept.write_text("one\n", encoding="utf-8")
+            api3 = Api()
+            api3.open_path(str(kept))
+            api3._save_dialog = lambda *a: str(td / "no such folder" / "x.md")
+            blocker = td / "no such folder"
+            blocker.write_text("a file, so nothing can be saved inside it", encoding="utf-8")
+            r = api3.save_as("mine\n")
+            check("failed save as keeps the old document", r.get("ok") is False and api3.path == str(kept.resolve()))
+            kept.write_text("changed by another program\n", encoding="utf-8")
+            os.utime(kept, (1, 1))
+            r = api3.save("mine\n")
+            check("outside change still noticed after a failed save as",
+                  bool(r.get("conflict")) and kept.read_text(encoding="utf-8").startswith("changed"))
+            check("front matter removed", strip_front_matter("---\na: 1\n---\nText\n") == "Text\n")
+            check("empty front matter does not swallow text",
+                  strip_front_matter("---\n---\nText\n\n---\nEnd\n") == "Text\n\n---\nEnd\n")
+
             print("\nimages")
+            odd = "Sprint #4 (100%25)_images/a b.png"
+            check("odd picture names survive the link", resolve_local(md_url_path(odd), td) == td / odd)
             outside = Path(tempfile.mkdtemp())
             (outside / "x y.png").write_bytes(base64.b64decode(PNG_1PX))
             rel = rel_or_copy_image(outside / "x y.png", doc)
