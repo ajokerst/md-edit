@@ -43,7 +43,7 @@ from pathlib import Path
 from urllib.parse import unquote, urlparse
 
 APP_NAME = "MD Edit"
-VERSION = "1.0.0"
+VERSION = "1.0.1"
 
 DOC_EXTS = (".md", ".markdown", ".mdx", ".txt", ".mkd", ".mdown")
 IMAGE_EXTS = (".png", ".jpg", ".jpeg", ".gif", ".webp", ".bmp", ".svg", ".ico", ".avif")

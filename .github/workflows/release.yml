@@ -1,0 +1,48 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Build the Windows program
+        shell: pwsh
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          python -m pip install -r requirements.txt pyinstaller
+          pyinstaller --noconfirm --windowed --name mdedit --add-data "vendor/*.js;vendor" --add-data "vendor/*.css;vendor" mdedit.py
+          # The licence texts of everything that pip installed
+          @'
+          import importlib.metadata as m
+          parts = []
+          for d in sorted(m.distributions(), key=lambda d: d.name.lower()):
+              found = [f for f in d.files or [] if any(w in f.name.upper() for w in ("LICEN", "COPYING", "NOTICE")) and f.suffix.lower() in ("", ".txt", ".md", ".rst")]
+              text = "\n".join(f.locate().read_text("utf-8", "replace") for f in found)
+              parts.append(f"{d.name} {d.version}\nLicence: {d.metadata.get('License-Expression') or d.metadata.get('License') or 'see below'}\n\n{text}")
+          open("dist/mdedit/PYTHON-PACKAGE-LICENSES.txt", "w", encoding="utf-8").write(("\n" + "=" * 78 + "\n").join(parts))
+          '@ | python -
+          Copy-Item LICENSE, README.md, THIRD-PARTY-NOTICES.md dist/mdedit
+          Copy-Item (Join-Path (python -c "import sys; print(sys.base_prefix)") 'LICENSE.txt') dist/mdedit/PYTHON-LICENSE.txt
+          $p = Start-Process dist/mdedit/mdedit.exe --selftest -Wait -PassThru
+          if ($p.ExitCode) { throw "The self-test failed with exit code $($p.ExitCode)." }
+          Compress-Archive dist/mdedit md-edit-windows.zip
+      - name: Create the release from the changelog
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          awk -v v="${TAG#v}" '/^## /{p=($2==v); next} p' CHANGELOG.md > "$RUNNER_TEMP/notes.md"
+          test -s "$RUNNER_TEMP/notes.md"
+          gh release create "$TAG" md-edit-windows.zip --title "$TAG" --notes-file "$RUNNER_TEMP/notes.md" --verify-tag

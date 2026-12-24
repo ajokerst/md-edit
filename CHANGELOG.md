@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.0.1 - 2026-12-24
 
 - After a Save As that failed, Save again notices when another program changed the open file, instead of writing over it.
 - Word export through pandoc no longer drops text when a document starts with an empty front matter block and has a `---` rule further down.

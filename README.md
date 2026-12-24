@@ -2,16 +2,26 @@
 
 MD Edit is a markdown editor that looks and works like a word processor: you type on a formatted page and the file on disk stays plain `.md`. It is for people who write or maintain markdown documents and would rather not type markdown syntax.
 
+![A document open in MD Edit, with the ribbon, the navigation pane and a formatted table](docs/screenshots/window.png)
+
+## Download
+
+1. Open [Releases](https://github.com/ajokerst/md-edit/releases/latest) and download `md-edit-windows.zip`.
+2. Right-click the file, click **Extract All**, click **Extract**.
+3. In the `mdedit` folder, double-click `mdedit.exe`.
+
+The program is not code-signed, so Windows may show "Windows protected your PC". Click **More info**, then **Run anyway**, only if you downloaded it from this page. Python is not needed for this version. Keep `mdedit.exe` together with the files around it.
+
 ## Requirements
 
 - Windows 10 or 11 with the Microsoft Edge WebView2 Runtime.
-- Python 3.9 or newer.
+- To run from source: Python 3.9 or newer, and the packages below.
 - Python packages `pywebview`, `markdown`, `pygments`, `python-docx`.
 - Optional: [pandoc](https://pandoc.org) for Word export.
 
 The editor library is included in `vendor\`. An internet connection is only needed once, for the diagram library (see below).
 
-## Install
+## Install (from source)
 
 1. Install Python from https://www.python.org/downloads/. In the installer, tick **Add python.exe to PATH**.
 2. Download or clone this repository into a folder, for example `C:\tools\md-edit`. Keep `mdedit.py` and the `vendor` folder together.
